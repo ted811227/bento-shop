@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -107,6 +106,94 @@
             background: #792719;
         }
 
+        /* 線上訂便當表單 */
+
+        .order-card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .order-group {
+            margin-bottom: 18px;
+        }
+
+        .order-group label {
+            display: block;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 7px;
+        }
+
+        .order-group input,
+        .order-group select,
+        .order-group textarea {
+            width: 100%;
+            min-height: 50px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            color: #333;
+            background: #fff;
+        }
+
+        .order-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .order-group input:focus,
+        .order-group select:focus,
+        .order-group textarea:focus {
+            outline: 2px solid #a93622;
+            border-color: #a93622;
+        }
+
+        .required {
+            color: #a93622;
+        }
+
+        .submit-button {
+            width: 100%;
+            min-height: 52px;
+            border: none;
+            border-radius: 12px;
+            background: #a93622;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .submit-button:active {
+            background: #792719;
+        }
+
+        .submit-button:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        .order-message {
+            margin-top: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            min-height: 27px;
+        }
+
+        .order-message.success {
+            color: #26733a;
+        }
+
+        .order-message.error {
+            color: #a93622;
+        }
+
         footer {
             background: #33251f;
             color: white;
@@ -162,6 +249,113 @@
             </div>
         </section>
 
+        <!-- 線上訂便當 -->
+        <section>
+            <h2>📝 線上訂便當</h2>
+
+            <div class="order-card">
+
+                <form id="orderForm">
+
+                    <div class="order-group">
+                        <label for="customer_name">
+                            客人姓名 <span class="required">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="customer_name"
+                            name="customer_name"
+                            placeholder="請輸入你的姓名"
+                            autocomplete="name"
+                            required
+                        >
+                    </div>
+
+                    <div class="order-group">
+                        <label for="phone">
+                            聯絡電話 <span class="required">*</span>
+                        </label>
+                        <input
+                            type="tel"
+                            id="phone"
+                            name="phone"
+                            placeholder="請輸入手機或聯絡電話"
+                            autocomplete="tel"
+                            required
+                        >
+                    </div>
+
+                    <div class="order-group">
+                        <label for="item">
+                            選擇便當 <span class="required">*</span>
+                        </label>
+                        <select id="item" name="item" required>
+                            <option value="" disabled selected>請選擇便當</option>
+                            <option value="排骨便當">排骨便當 NT$100</option>
+                            <option value="雞腿便當">雞腿便當 NT$110</option>
+                        </select>
+                    </div>
+
+                    <div class="order-group">
+                        <label for="qty">
+                            訂購份數 <span class="required">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="qty"
+                            name="qty"
+                            min="1"
+                            max="50"
+                            step="1"
+                            value="1"
+                            required
+                        >
+                    </div>
+
+                    <div class="order-group">
+                        <label for="pickup_time">
+                            取餐時間 <span class="required">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="pickup_time"
+                            name="pickup_time"
+                            placeholder="例如：今天 12:30"
+                            required
+                        >
+                    </div>
+
+                    <div class="order-group">
+                        <label for="note">
+                            備註（選填）
+                        </label>
+                        <textarea
+                            id="note"
+                            name="note"
+                            placeholder="例如：不要辣、少飯..."
+                        ></textarea>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="submitButton"
+                        class="submit-button"
+                    >
+                        送出訂單
+                    </button>
+
+                    <div
+                        id="orderMessage"
+                        class="order-message"
+                        role="status"
+                        aria-live="polite"
+                    ></div>
+
+                </form>
+
+            </div>
+        </section>
+
         <section>
             <h2>🕒 營業時間</h2>
             <div class="info-card">
@@ -188,6 +382,110 @@
     <footer>
         阿明便當
     </footer>
+
+    <script>
+        const SUPABASE_URL = "https://rxmidupvpsftqmyomkrq.supabase.co";
+
+        const SUPABASE_KEY = "sb_publishable_MRdfJwo7dPYriS8TFu5Ljw_sQS0dZdy";
+
+        const orderForm = document.getElementById("orderForm");
+        const submitButton = document.getElementById("submitButton");
+        const orderMessage = document.getElementById("orderMessage");
+
+        let isSubmitting = false;
+
+        orderForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            // 防止連續點擊及重複送出
+            if (isSubmitting) {
+                return;
+            }
+
+            // 先檢查 HTML 表單驗證
+            if (!orderForm.reportValidity()) {
+                return;
+            }
+
+            const qtyInput = document.getElementById("qty");
+            const qty = Number(qtyInput.value);
+
+            // 確保份數為 1 到 50 的整數
+            if (
+                !Number.isInteger(qty) ||
+                qty < 1 ||
+                qty > 50
+            ) {
+                qtyInput.setCustomValidity("份數必須是 1 到 50 的整數");
+                qtyInput.reportValidity();
+                qtyInput.setCustomValidity("");
+                return;
+            }
+
+            // 收集六個欄位
+            const orderData = {
+                customer_name: document.getElementById("customer_name").value.trim(),
+                phone: document.getElementById("phone").value.trim(),
+                item: document.getElementById("item").value,
+                qty: qty,
+                pickup_time: document.getElementById("pickup_time").value.trim(),
+                note: document.getElementById("note").value.trim() || null
+            };
+
+            isSubmitting = true;
+            submitButton.disabled = true;
+            submitButton.textContent = "送出中…";
+
+            orderMessage.textContent = "";
+            orderMessage.className = "order-message";
+
+            try {
+                const response = await fetch(
+                    SUPABASE_URL + "/rest/v1/bento_orders",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "apikey": SUPABASE_KEY,
+                            "Content-Type": "application/json",
+                            "Prefer": "return=minimal"
+                        },
+
+                        body: JSON.stringify(orderData)
+                    }
+                );
+
+                if (!response.ok) {
+                    orderMessage.textContent =
+                        "沒送出去，請再試一次 (" + response.status + ")";
+
+                    orderMessage.className = "order-message error";
+
+                    return;
+                }
+
+                // 成功：顯示訊息並清空表單
+                orderMessage.textContent = "收到你的訂單了";
+                orderMessage.className = "order-message success";
+
+                orderForm.reset();
+
+            } catch (error) {
+
+                // 網路連線失敗，不顯示狀態碼
+                orderMessage.textContent = "沒送出去，請再試一次";
+                orderMessage.className = "order-message error";
+
+            } finally {
+
+                // 恢復按鈕
+                isSubmitting = false;
+                submitButton.disabled = false;
+                submitButton.textContent = "送出訂單";
+
+            }
+        });
+    </script>
 
 </body>
 </html>
